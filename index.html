@@ -135,27 +135,62 @@ function share(t){
  copyBox(base+'#t='+enc({id:t.id,ad:t.ad,n:t.n,ph:t.ph,o,c}),'dostlara göndər');warn();
 }
 
+function level(n){
+ return n>=9?['Ürək dostu 💖','Dostun səni səndən yaxşı tanıyır! 😄']:n>=7?['Yaxın dost 🌟','Dostun səni çox yaxşı tanıyır 👏']:n>=4?['Yaxşı tanış 🙂','Bir az da çay içib söhbət etməlisiniz ☕']:['Tanışsınız? 😅','Dostun səni tanımır, təcili görüş lazımdır 🚨'];
+}
+function makeImage(t,me,a,s){return new Promise(res=>{
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const logo=new Image();logo.onload=logo.onerror=()=>{
+  const bg=x.createLinearGradient(0,0,0,1350);bg.addColorStop(0,'#070d26');bg.addColorStop(1,'#2b5288');x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+  x.fillStyle='#ffffff99';for(let i=0;i<90;i++){x.beginPath();x.arc(Math.random()*1080,Math.random()*1350,2+Math.random()*4,0,7);x.fill()}
+  const box=(l,u,w,h,col)=>{x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(l,u,w,h,32):x.rect(l,u,w,h);x.fill()};
+  const text=(str,y,size,col='#fff',cx=540,max=1000)=>{x.fillStyle=col;x.textAlign='center';x.font=`bold ${size}px system-ui,sans-serif`;x.fillText(str,cx,y,max)};
+  box(140,30,800,250,'#fff');if(logo.width){const h=Math.min(220,760*logo.height/logo.width),w=h*logo.width/logo.height;x.drawImage(logo,540-w/2,155-h/2,w,h)}
+  text(`${me} ➜ ${t.ad}`,355,54);
+  x.save();x.translate(60,390);x.scale(4.6,4.6);
+  x.fillStyle='#8b5a2b';x.fillRect(44,100,12,17);x.fillStyle='#1f9d55';
+  ['M50 56 91 106Q50 117 9 106Z','M50 34 82 80Q50 92 18 80Z','M50 14 73 54Q50 64 27 54Z'].forEach(p=>x.fill(new Path2D(p)));
+  x.fillStyle='#ffd23f';x.fill(new Path2D('M50 2l3.5 8 8.5.8-6.5 5.6 2 8.4-7.5-4.5-7.5 4.5 2-8.4-6.5-5.6 8.5-.8z'));
+  [[50,34],[43,49],[61,53],[34,70],[54,68],[68,74],[25,93],[43,89],[61,95],[77,91]].slice(0,s).forEach((p,i)=>{x.fillStyle=['#ff4d5e','#ffd23f','#4dd2ff','#ff8ae0','#ff9d2e'][i%5];x.beginPath();x.arc(p[0],p[1],4.6,0,7);x.fill()});
+  x.restore();
+  text(`${s*10}%`,600,170,'#ffd23f',790,480);text('tanışlıq dərəcəsi',660,40,'#fff',790,480);
+  box(580,710,420,100,'#1f9d55');text(`✅ Düz: ${s}`,777,48,'#fff',790);
+  box(580,830,420,100,'#c4243c');text(`❌ Səhv: ${10-s}`,897,48,'#fff',790);
+  for(let i=0;i<10;i++){const ok=a[i]===t.c[i],px=108+i*96;x.fillStyle=ok?'#2fbf71':'#ff4d5e';x.beginPath();x.arc(px,1045,40,0,7);x.fill();text(ok?'✓':'✗',1062,48,'#fff',px)}
+  const [title,line]=level(s);text(title,1170,72);text(line,1240,42,'#ffe9a3');
+  text('📸 positive.psychology.center   📞 +994 70 725 00 00',1310,32,'#cfe0ff');
+  c.toBlob(res,'image/png');
+ };
+ logo.src=LOGO;
+})}
+
+async function showResult(t,me,a,first){
+ const s=a.filter((x,i)=>x===t.c[i]).length,[title,line]=level(s);
+ const ph=String(t.ph||'').replace(/\D/g,'');
+ const msg=`🎄 ${me} testini bitirdi!\n📊 Nəticə: ${s}/10 (${s*10}%)\n🏅 ${title}\n${line}\n\n`+Q.map((q,i)=>`${i+1}. ${q[0].replace('{ad}',t.ad)}\n${a[i]===t.c[i]?'✅':'❌'} ${t.o[i][a[i]]}`).join('\n');
+ const url=`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`;
+ show(`<h1>${esc(me)}: ${s} / 10 · ${s*10}%</h1><p>${title}<br>${line}</p><img id="pic" alt="Nəticə şəkli" style="width:100%;border-radius:18px;margin:8px 0">
+ <button class="main" id="sh">🖼️ Şəkli WhatsApp-da göndər</button><a class="btn wa" href="${esc(url)}">💬 Mesajı ${esc(t.ad)} nömrəsinə göndər</a>
+ <div class="card">${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${a[i]===t.c[i]?`<span class="ok">✔ ${esc(t.o[i][a[i]])}</span>`:`<span class="no">✘ ${esc(t.o[i][a[i]])}</span> → <span class="ok">${esc(t.o[i][t.c[i]])}</span>`}</div>`).join('')}</div>`);
+ if(s>=7&&first)confetti();
+ const pic=$('pic'),btn=$('sh');btn.disabled=true;
+ const blob=await makeImage(t,me,a,s),href=URL.createObjectURL(blob);pic.src=href;btn.disabled=false;
+ btn.onclick=async()=>{
+  const file=new File([blob],'netice.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const d=document.createElement('a');d.href=href;d.download='netice.png';d.click();btn.textContent='✅ Şəkil yükləndi, WhatsApp-da əlavə et';
+ };
+ // mesaj pəncərəsi bir dəfə özü açılır
+ if(first&&ph)setTimeout(()=>{if(btn.isConnected)location.href=url},3000);
+}
+
 function friend(t){
+ const key='done_'+t.id;
+ try{const d=JSON.parse(sessionStorage.getItem(key));if(d)return showResult(t,d.me,d.a,false)}catch(e){}
  show(`${header}${forest(t.n)}<h1>🎄 ${esc(t.ad)} səni testə dəvət edir!</h1><div class="card"><p>Onun hansı cavabı seçdiyini tap.</p>
  <input id="nm" maxlength="20" placeholder="Sənin adın"><button class="main" id="go">Başla</button></div>`);
  $('go').onclick=()=>{const nm=$('nm'),me=nm.value.trim();if(!me)return need(nm,'Əvvəlcə adını yaz');
-  ask(t.ad,false,t.o,a=>{
-   const s=a.filter((x,i)=>x===t.c[i]).length;
-   const title=s>=9?'Ürək dostu 💖':s>=7?'Yaxın dost 🌟':s>=4?'Yaxşı tanış 🙂':'Hələ tanış olursunuz 😅';
-   show(`<div class="forest">${tree(s,'','big')}</div><h1>${esc(me)}: ${s} / ${Q.length}</h1><p>${title}</p>
-   <div class="card">${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${a[i]===t.c[i]?`<span class="ok">✔ ${esc(t.o[i][a[i]])}</span>`:`<span class="no">✘ ${esc(t.o[i][a[i]])}</span> → <span class="ok">${esc(t.o[i][t.c[i]])}</span>`}</div>`).join('')}</div>
-   <p></p>`);
-   if(s>=7)confetti();
-   const info=app.lastElementChild;
-   const ph=String(t.ph||'').replace(/\D/g,'');
-   if(ph){
-    const text=`🎄 ${me} testini bitirdi: ${s}/${Q.length}\n\n`+Q.map((q,i)=>`${i+1}. ${q[0].replace('{ad}',t.ad)}\n${a[i]===t.c[i]?'✅':'❌'} ${t.o[i][a[i]]}`).join('\n');
-    const url=`https://wa.me/${ph}?text=${encodeURIComponent(text)}`;
-    info.textContent=`WhatsApp açılır... Orada "Göndər" düyməsini bas ki, ${t.ad} nəticəni alsın.`;
-    info.insertAdjacentHTML('afterend',`<a class="btn wa" href="${esc(url)}">💬 Nəticəni ${esc(t.ad)} üçün göndər</a>`);
-    setTimeout(()=>{if(info.isConnected)location.href=url},2500);
-   }
-  })};
+  ask(t.ad,false,t.o,a=>{try{sessionStorage.setItem(key,JSON.stringify({me,a}))}catch(e){}showResult(t,me,a,true)})};
 }
 
 function route(){
