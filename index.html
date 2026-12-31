@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yolka testi: dostunu nə qədər tanıyırsan?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:linear-gradient(#0b1a3a,#14365c) fixed;color:#fff;min-height:100vh;padding:16px}
+main{max-width:460px;margin:auto;position:relative;z-index:1}
+h1{font-size:22px;text-align:center;margin:8px 0}
+p{text-align:center;opacity:.9;margin:8px 0;line-height:1.4}
+.forest{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:4px;margin:6px 0}
+.tree{text-align:center;font-size:12px;width:62px}
+.tree svg{width:100%}
+.big{width:170px}
+.card{background:#ffffff14;border:1px solid #ffffff33;border-radius:18px;padding:16px;margin-top:10px}
+input,textarea{width:100%;padding:13px;border-radius:12px;border:0;font-size:16px;margin:6px 0}
+button{display:block;width:100%;padding:13px;border:0;border-radius:12px;font-size:16px;margin:8px 0;cursor:pointer;background:#fff;color:#14365c}
+button.main{background:#d9263f;color:#fff;font-weight:700}
+.nums{display:flex;gap:6px}.nums button.on{background:#ffcc33;font-weight:700}
+.ok{color:#8dffa6}.no{color:#ffb0b0}
+.row{padding:8px 0;border-bottom:1px solid #ffffff22;font-size:14px;line-height:1.5}
+.snow{position:fixed;top:-20px;pointer-events:none;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}
+body{background:radial-gradient(circle at 85% 7%,#fff6cf 0 24px,#fff6cf33 25px 46px,transparent 47px),linear-gradient(#070d26,#152a5c 55%,#2b5288) fixed;padding-bottom:40px}
+h1{font-family:Georgia,serif;text-shadow:0 2px 14px #000a}
+.card{backdrop-filter:blur(9px);box-shadow:0 12px 34px #0006}
+.big{width:200px}
+.tree span{display:block}
+button,.btn{box-shadow:0 4px 0 #0004;transition:transform .12s;font-weight:600}
+button:active,.btn:active{transform:translateY(3px);box-shadow:none}
+button.main{background:linear-gradient(135deg,#ff4d5e,#b80f2e)}
+.btn{display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px;margin:8px 0}
+.wa{background:#22b35e;color:#fff}
+.opt{text-align:left}.opt b{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:#1f9d55;color:#fff;margin-right:10px}
+.bar{height:9px;background:#ffffff22;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff4d5e)}
+.tw{filter:drop-shadow(0 0 3px currentColor);animation:tw 1.6s ease-in-out infinite alternate}@keyframes tw{to{opacity:.55}}
+.star{filter:drop-shadow(0 0 5px #ffd23f)}
+.shake{animation:sh .35s 2;outline:3px solid #ff6b7a}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.conf{position:fixed;top:-15px;width:8px;height:13px;pointer-events:none;z-index:5;animation:fall 3s linear forwards}
+@media(prefers-reduced-motion:reduce){.conf,.tw{animation:none}.conf{display:none}}
+</style>
+</head>
+<body>
+<main id="app"><noscript><p>Testin işləməsi üçün JavaScript aktiv olmalıdır.</p></noscript></main>
+<script>
+const Q=[
+["{ad} ən çox hansı yeməyi sevir?",["Dolma","Pizza","Kabab","Sushi"]],
+["{ad} hansı içkini seçər?",["Çay","Qəhvə","Kola","Təbii şirə"]],
+["{ad} ən çox hansı rəngi sevir?",["Qara","Ağ","Mavi","Qırmızı"]],
+["{ad} boş vaxtında nə edir?",["Telefona baxır","Yatır","Gəzməyə çıxır","Oyun oynayır"]],
+["{ad} hansı fəsli sevir?",["Yaz","Yay","Payız","Qış"]],
+["{ad} hara səyahət etmək istəyir?",["Türkiyə","İtaliya","Yaponiya","Dubay"]],
+["{ad} əsəbiləşəndə nə edir?",["Susur","Qışqırır","Tək qalır","Kiməsə danışır"]],
+["{ad} üçün ən vacib olan nədir?",["Ailə","Dostluq","Uğur","Azadlıq"]],
+["{ad} hədiyyə olaraq nə istəyər?",["Ətir","Telefon","Kitab","Sürpriz səyahət"]],
+["{ad} gecə quşudur, yoxsa səhər?",["Gecə quşu","Səhər adamı","Hər ikisi","Həmişə yuxuludur"]]];
+const app=document.getElementById('app');
+const $=id=>document.getElementById(id);
+function need(el,text){let m=$('err');if(!m){m=document.createElement('p');m.id='err';m.className='no';}m.textContent='⚠️ '+text;el.after(m);el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');el.focus()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const base=location.href.split('#')[0];
+
+let uid=0;
+function tree(score,label,cls=''){
+ const pos=[[50,34],[43,49],[61,53],[34,70],[54,68],[68,74],[25,93],[43,89],[61,95],[77,91]];
+ const col=['#ff4d5e','#ffd23f','#4dd2ff','#ff8ae0','#ff9d2e'],g='g'+(uid++);
+ const balls=pos.slice(0,score).map((p,i)=>`<circle class="tw" style="animation-delay:${i*.23}s;color:${col[i%5]}" cx="${p[0]}" cy="${p[1]}" r="4.6" fill="currentColor"/><circle cx="${p[0]-1.5}" cy="${p[1]-1.6}" r="1.3" fill="#fff" opacity=".85"/>`).join('');
+ return `<div class="tree ${cls}"><svg viewBox="0 0 100 124" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="1"><stop stop-color="#35c275"/><stop offset="1" stop-color="#0d6b3c"/></linearGradient></defs>
+ <ellipse cx="50" cy="117" rx="38" ry="6" fill="#dcecff" opacity=".9"/><rect x="44" y="100" width="12" height="17" rx="2" fill="#8b5a2b"/>
+ <g fill="url(#${g})"><path d="M50 56 91 106Q50 117 9 106Z"/><path d="M50 34 82 80Q50 92 18 80Z"/><path d="M50 14 73 54Q50 64 27 54Z"/></g>
+ <g fill="none" stroke="#ffe9a3" stroke-width="1.3" stroke-dasharray="1 4" stroke-linecap="round"><path d="M32 52Q52 60 66 42"/><path d="M24 78Q55 86 73 65"/><path d="M15 103Q55 112 82 92"/></g>
+ ${balls}<path class="star" d="M50 2l3.5 8 8.5.8-6.5 5.6 2 8.4-7.5-4.5-7.5 4.5 2-8.4-6.5-5.6 8.5-.8z" fill="#ffd23f"/></svg><span>${esc(label)}</span></div>`;
+}
+const forest=n=>`<div class="forest">${Array.from({length:n},(_,i)=>tree(3+i%4,'')).join('')}</div>`;
+function show(h){app.innerHTML=h;scrollTo(0,0)}
+
+function confetti(){for(let i=0;i<60;i++){const c=document.createElement('div');c.className='conf';c.style.cssText=`left:${Math.random()*98}vw;background:hsl(${Math.random()*360} 90% 62%);animation-delay:${Math.random()}s`;document.body.append(c);setTimeout(()=>c.remove(),4500)}}
+function home(){
+ let n=5;
+ show(`${forest(5)}<h1>🎄 Dostların səni nə qədər tanıyır?</h1>
+ <div class="card"><p>Əvvəl özün haqqında 10 suala cavab ver, sonra testi dostlarına göndər.</p>
+ <input id="nm" maxlength="20" placeholder="Adın (məs: Kamran)">
+ <p>Neçə dost qoşulacaq?</p><div class="nums">${[3,4,5,6,7].map(i=>`<button data-n="${i}" class="${i==5?'on':''}">${i}</button>`).join('')}</div>
+ <button class="main" id="go">Test yarat</button></div>`);
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x==b))});
+ $('go').onclick=()=>{const nm=$('nm'),ad=nm.value.trim();if(!ad)return need(nm,'Əvvəlcə adını yaz');
+  ask(ad,true,null,a=>{const t={id:Date.now().toString(36),ad,n,a};store.set('mine',t);share(t)})};
+ const m=store.get('mine');
+ if(m){const b=document.createElement('button');b.textContent='🌲 Mənim meşəm (nəticələr)';b.onclick=()=>board(m);app.append(b)}
+}
+
+function ask(ad,own,opts,done){
+ const ans=[],used=[];let i=0;
+ (function next(){
+  if(i==Q.length)return done(ans,used);
+  const q=Q[i][0].replace('{ad}',ad), o=opts?opts[i]:Q[i][1];
+  show(`<div class="forest">${tree(i,'','big')}</div><div class="card"><div class="bar"><i style="width:${(i+1)*10}%"></i></div><p>Sual ${i+1} / ${Q.length}</p><h1>${esc(q)}</h1>
+  ${o.map((x,j)=>`<button class="opt" data-j="${j}"><b>${"ABCD"[j]}</b>${esc(x)}</button>`).join('')}
+  ${own?'<input id="ow" maxlength="30" placeholder="Öz variantın"><button class="main" id="ok">Bu variantı seç</button>':''}</div>`);
+  const pick=(j,list)=>{ans.push(j);used.push(list);i++;next()};
+  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>pick(own?o[+b.dataset.j]:+b.dataset.j,o));
+  if(own)$('ok').onclick=()=>{const ow=$('ow'),v=ow.value.trim();if(!v)return need(ow,'Öz variantını yaz');pick(v,o)};
+ })();
+}
+
+function copyBox(text,label){
+ const d=document.createElement('div');d.className='card';
+ d.innerHTML=`<textarea rows="3" readonly>${esc(text)}</textarea><button class="main">📋 Linki kopyala</button><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">💬 WhatsApp: ${label}</a>`;
+ const t=d.querySelector('textarea'),b=d.querySelector('button');
+ b.onclick=async()=>{let done=false;
+  try{await navigator.clipboard.writeText(text);done=true}catch(e){t.select();done=document.execCommand('copy')}
+  b.textContent=done?'✅ Kopyalandı':'Linki əllə seçib kopyala';
+ };
+ app.append(d);
+}
+const warn=()=>{if(!/^https?:/.test(location.protocol))app.insertAdjacentHTML('beforeend','<p class="no">⚠️ Fayl hələ internetdə deyil, ona görə bu link dostlarda açılmayacaq. Əvvəlcə faylı hostinqə yüklə.</p>')};
+
+function share(t){
+ // hər sual üçün variantlar; öz variantın varsa siyahıya əlavə olunur
+ const o=Q.map((q,i)=>{const l=[...q[1]];if(!l.includes(t.a[i]))l[Math.floor(Math.random()*4)]=t.a[i];return l});
+ const c=o.map((l,i)=>l.indexOf(t.a[i]));
+ show(`${forest(t.n)}<h1>Test hazırdır! 🎉</h1><p>Bu linki ${t.n} dostuna göndər.</p>`);
+ copyBox(base+'#t='+enc({id:t.id,ad:t.ad,n:t.n,o,c}),'dostlara göndər');warn();
+ const b=document.createElement('button');b.textContent='🌲 Mənim meşəm';b.onclick=()=>board(t);app.append(b);
+}
+
+function friend(t){
+ show(`${forest(t.n)}<h1>🎄 ${esc(t.ad)} səni testə dəvət edir!</h1><div class="card"><p>Onun hansı cavabı seçdiyini tap.</p>
+ <input id="nm" maxlength="20" placeholder="Sənin adın"><button class="main" id="go">Başla</button></div>`);
+ $('go').onclick=()=>{const nm=$('nm'),me=nm.value.trim();if(!me)return need(nm,'Əvvəlcə adını yaz');
+  ask(t.ad,false,t.o,a=>{
+   const s=a.filter((x,i)=>x===t.c[i]).length;
+   const title=s>=9?'Ürək dostu 💖':s>=7?'Yaxın dost 🌟':s>=4?'Yaxşı tanış 🙂':'Hələ tanış olursunuz 😅';
+   show(`<div class="forest">${tree(s,'','big')}</div><h1>${esc(me)}: ${s} / ${Q.length}</h1><p>${title}</p>
+   <div class="card">${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${a[i]===t.c[i]?`<span class="ok">✔ ${esc(t.o[i][a[i]])}</span>`:`<span class="no">✘ ${esc(t.o[i][a[i]])}</span> → <span class="ok">${esc(t.o[i][t.c[i]])}</span>`}</div>`).join('')}</div>
+   <p>İndi nəticəni ${esc(t.ad)} görsün deyə bu linki ona göndər 👇</p>`);
+   if(s>=7)confetti();
+   copyBox(base+'#r='+enc({id:t.id,me,s}),'nəticəni göndər');warn();
+  })};
+}
+
+function board(t,msg=''){
+ const r=(store.get('res_'+t.id)||[]).sort((a,b)=>b.s-a.s);
+ show(`<h1>🌲 ${esc(t.ad)}: dostluq meşəsi</h1>${msg?`<p>${esc(msg)}</p>`:''}
+ <div class="forest">${Array.from({length:t.n},(_,i)=>r[i]?tree(r[i].s,(i==0?'🥇 ':'')+r[i].me+' '+r[i].s+'/10'):tree(0,'Gözlənilir')).join('')}</div>
+ <p>Dostun göndərdiyi nəticə linkini aç, ya da bura yapışdır:</p>
+ <input id="ln" placeholder="Nəticə linki"><button class="main" id="add">Meşəyə əlavə et</button><button id="again">Testin linki</button><button id="new">Yeni test</button>`);
+ $('add').onclick=()=>{const ln=$('ln'),m=ln.value.match(/#r=([\w-]+)/);if(!m)return need(ln,'Nəticə linkini bura yapışdır');result(m[1])};
+ $('again').onclick=()=>share(t);
+ document.getElementById('new').onclick=home;
+}
+
+function result(code){
+ const x=dec(code),t=store.get('mine');
+ if(!t||t.id!==x.id){show(`<div class="forest">${tree(x.s,'','big')}</div><h1>${esc(x.me)}: ${+x.s} / 10</h1><p>Meşəyə əlavə etmək üçün bu linki testi yaratdığın telefonda və brauzerdə aç.</p>`);return}
+ const r=store.get('res_'+t.id)||[];let msg='';
+ if(r.some(y=>y.me.toLowerCase()==x.me.toLowerCase()))msg=x.me+' artıq meşədədir (ilk nəticə saxlanılır).';
+ else if(r.length>=t.n)msg='Meşə doludur.';
+ else{r.push({me:x.me,s:Math.max(0,Math.min(10,x.s|0))});store.set('res_'+t.id,r);msg=x.me+' meşəyə əlavə olundu 🎉'}
+ board(t,msg);
+}
+
+function route(){
+ const m=location.hash.match(/^#([tr])=([\w-]+)/);
+ try{ if(!m)home(); else if(m[1]=='t')friend(dec(m[2])); else result(m[2]); }catch(e){home()}
+}
+addEventListener('hashchange',route);route();
+for(let i=0;i<30;i++){const s=document.createElement('div');s.className='snow';s.textContent='❄';s.style.cssText=`left:${Math.random()*96}vw;font-size:${8+Math.random()*10}px;opacity:.6;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.append(s)}
+</script>
+</body>
+</html>
