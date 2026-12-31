@@ -60,7 +60,7 @@ const Q=[
 ["{ad} əsəbiləşəndə nə edir?",["Susur","Qışqırır","Tək qalır","Kiməsə danışır"]],
 ["{ad} üçün ən vacib olan nədir?",["Ailə","Dostluq","Uğur","Azadlıq"]],
 ["{ad} hədiyyə olaraq nə istəyər?",["Ətir","Telefon","Kitab","Sürpriz səyahət"]],
-["{ad} gecə quşudur, yoxsa səhər?",["Gecə quşu","Səhər adamı","Hər ikisi","Həmişə yuxuludur"]]];
+["{ad} üçün günün ən sevimli vaxtı hansıdır?",["Səhər","Günorta","Axşam","Gecə"]]];
 // statistika: hər hadisə bir cihazdan bir dəfə sayılır, şəxsi məlumat göndərilmir
 function track(ev,once=ev){if(!/^https?:/.test(location.protocol))return;const k='st_'+once;
  try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){}
@@ -176,7 +176,7 @@ function makeImage(t,me,a,s){return new Promise(res=>{
   box(580,830,420,100,'#c4243c');text(`❌ Səhv: ${10-s}`,897,48,'#fff',790);
   for(let i=0;i<10;i++){const ok=a[i]===t.c[i],px=108+i*96;x.fillStyle=ok?'#2fbf71':'#ff4d5e';x.beginPath();x.arc(px,1045,40,0,7);x.fill();text(ok?'✓':'✗',1062,48,'#fff',px)}
   const [title,line]=level(s);text(title,1170,72);text(line,1240,42,'#ffe9a3');
-  const names=['Yemək','İçki','Rəng','Boş vaxt','Fəsil','Səyahət','Əsəbiləşəndə','Ən vacib','Hədiyyə','Gecə / səhər'];
+  const names=['Yemək','İçki','Rəng','Boş vaxt','Fəsil','Səyahət','Əsəbiləşəndə','Ən vacib','Hədiyyə','Sevimli vaxt'];
   names.forEach((nm,i)=>{const ok=a[i]===t.c[i],y=1285+i*62;box(60,y,960,54,ok?'#1f9d55':'#a82540');
    x.textAlign='left';x.fillStyle='#fff';x.font='bold 30px system-ui,sans-serif';x.fillText((ok?'✓  ':'✗  ')+nm,85,y+38,330);
    x.textAlign='right';x.fillText(t.o[i][a[i]],995,y+38,560)});
