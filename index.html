@@ -98,7 +98,7 @@ function home(){
  $('go').onclick=()=>{const nm=$('nm'),ad=nm.value.trim();if(!ad)return need(nm,'Əvvəlcə adını yaz');
   let ph=$('ph').value.replace(/\D/g,'').replace(/^00/,'');if(/^0\d{9}$/.test(ph))ph='994'+ph.slice(1);
   if(!/^\d{10,15}$/.test(ph))return need($('ph'),'WhatsApp nömrəni düzgün yaz');
-  ask(ad,true,null,a=>{const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');const t={id,ad,n,a,ph};share(t)})};
+  ask(ad,true,null,a=>{const id=Math.random().toString(36).slice(2,7);const t={id,ad,n,a,ph};share(t)})};
 }
 
 function ask(ad,own,opts,done){
@@ -127,12 +127,24 @@ function copyBox(text,label){
 }
 const warn=()=>{if(!/^https?:/.test(location.protocol))app.insertAdjacentHTML('beforeend','<p class="no">⚠️ Fayl hələ internetdə deyil, ona görə bu link dostlarda açılmayacaq. Əvvəlcə faylı hostinqə yüklə.</p>')};
 
+// qısa link: id.say.ad.nömrə.cavablar[.öz variantlar]
+const safe=v=>v.replace(/[%.#\s]/g,ch=>encodeURIComponent(ch).replace('.','%2E'));
+function pack(t,o,c){const own=[];
+ const code=c.map((j,i)=>{const v=(j+i+1)%4;if(Q[i][1].includes(o[i][j]))return v;own.push(safe(o[i][j]));return 'abcd'[v]}).join('');
+ return [t.id,t.n,safe(t.ad),Number(t.ph).toString(36),code,...own].join('.');
+}
+function unpack(h){const [id,n,ad,ph,code,...own]=h.split('.');
+ if(!code||code.length!==Q.length)throw 0;const o=[],c=[];
+ [...code].forEach((ch,i)=>{const mine='abcd'.includes(ch),j=((mine?'abcd'.indexOf(ch):+ch)-(i+1)%4+4)%4,l=[...Q[i][1]];
+  if(mine)l[j]=decodeURIComponent(own.shift());o.push(l);c.push(j)});
+ return {id,n:Math.max(3,Math.min(7,+n||5)),ad:decodeURIComponent(ad),ph:String(parseInt(ph,36)),o,c};
+}
 function share(t){
  // hər sual üçün variantlar; öz variantın varsa siyahıya əlavə olunur
  const o=Q.map((q,i)=>{const l=[...q[1]];if(!l.includes(t.a[i]))l[Math.floor(Math.random()*4)]=t.a[i];return l});
  const c=o.map((l,i)=>l.indexOf(t.a[i]));
  show(`${forest(t.n)}<h1>Test hazırdır! 🎉</h1><p>Bu linki ${t.n} dostuna göndər.</p>`);
- copyBox(base+'#t='+enc({id:t.id,ad:t.ad,n:t.n,ph:t.ph,o,c}),'dostlara göndər');warn();
+ copyBox(base+'#'+pack(t,o,c),'dostlara göndər');warn();
 }
 
 function level(n){
@@ -194,8 +206,8 @@ function friend(t){
 }
 
 function route(){
- const m=location.hash.match(/^#(t)=([\w-]+)/);
- try{ if(!m)home(); else friend(dec(m[2])); }catch(e){home()}
+ const h=location.hash.slice(1);
+ try{ if(!h)home(); else friend(h.startsWith('t=')?dec(h.slice(2)):unpack(h)); }catch(e){home()}
 }
 addEventListener('hashchange',route);route();
 for(let i=0;i<30;i++){const s=document.createElement('div');s.className='snow';s.textContent='❄';s.style.cssText=`left:${Math.random()*96}vw;font-size:${8+Math.random()*10}px;opacity:.6;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.append(s)}
