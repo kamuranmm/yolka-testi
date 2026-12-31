@@ -141,7 +141,10 @@ function unpack(h){const p=h.split('.');if(p[4]&&p[4].length===Q.length)p.splice
   if(mine)l[j]=decodeURIComponent(own.shift());o.push(l);c.push(j)});
  return {id,n:Math.max(3,Math.min(7,+n||5)),ad:decodeURIComponent(ad),o,c};
 }
+// bu cihazda artıq test yaradılıbmı
+function hasTest(){try{return Object.keys(localStorage).some(k=>k==='made'||k.startsWith('st_created_'))}catch(e){return false}}
 function share(t){
+ try{localStorage.setItem('made','1')}catch(e){}
  track('created','created_'+t.id);
  // hər sual üçün variantlar; öz variantın varsa siyahıya əlavə olunur
  const o=Q.map((q,i)=>{const l=[...q[1]];if(!l.includes(t.a[i]))l[Math.floor(Math.random()*4)]=t.a[i];return l});
@@ -189,6 +192,10 @@ async function showResult(t,me,a,first){
  show(`<h1>${esc(me)}: ${s} / 10 · ${s*10}%</h1><p>${title}<br>${line}</p><img id="pic" alt="Nəticə şəkli" style="width:100%;border-radius:18px;margin:8px 0">
  <button class="main" id="sh">📤 Hesabatı ${esc(t.ad)} ilə WhatsApp-da paylaş</button>
  <div class="card">${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${a[i]===t.c[i]?`<span class="ok">✔ ${esc(t.o[i][a[i]])}</span>`:`<span class="no">✘ ${esc(t.o[i][a[i]])}</span> → <span class="ok">${esc(t.o[i][t.c[i]])}</span>`}</div>`).join('')}</div>`);
+ if(!hasTest()){
+  $('sh').insertAdjacentHTML('afterend','<button class="main" id="mineBtn">🎄 İndi sən yarat: dostların səni nə qədər tanıyır?</button>');
+  $('mineBtn').onclick=()=>{history.replaceState(null,'',base);home();$('nm').value=me};
+ }
  if(s>=7&&first)confetti();
  const pic=$('pic'),btn=$('sh');btn.disabled=true;
  const blob=await makeImage(t,me,a,s),href=URL.createObjectURL(blob);pic.src=href;btn.disabled=false;
