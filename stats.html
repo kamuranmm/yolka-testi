@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Yolka testi: statistika</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#0b1a3a;color:#fff;padding:16px}main{max-width:460px;margin:auto}h1{font-size:22px;text-align:center;margin:8px 0 14px}
+.c{display:flex;justify-content:space-between;align-items:center;background:#ffffff14;border-radius:14px;padding:16px;margin:8px 0}.c b{font-size:30px;color:#ffd23f}p{text-align:center;font-size:14px;opacity:.8;margin:10px 0}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#d9263f;color:#fff;font-size:16px;font-weight:700}</style></head>
+<body><main><h1>📊 Yolka testi statistikası</h1><div id="list"></div><p id="st"></p><button onclick="load()">Yenilə</button>
+<p>Hər hadisə bir cihazdan bir dəfə sayılır (test üzrə).</p></main>
+<script>
+const R=[['home','👀 Əsas səhifəni görən'],['created','🎄 Test yaradan'],['opened','🔗 Dost linkini açan'],['done','✅ Testi bitirən'],['shared','📤 Paylaş düyməsinə basan']];
+const $=id=>document.getElementById(id);
+async function get(k){const r=await fetch('https://abacus.jasoncameron.dev/get/poz-yolka-6b898033/'+k,{cache:'no-store'});if(r.status===404)return 0;if(!r.ok)throw 0;return Number((await r.json()).value)||0}
+async function load(){$('st').textContent='Yüklənir...';
+ try{const v=await Promise.all(R.map(x=>get(x[0])));
+  $('list').innerHTML=R.map((x,i)=>`<div class="c"><span>${x[1]}</span><b>${v[i]}</b></div>`).join('');
+  $('st').textContent='Yeniləndi: '+new Date().toLocaleTimeString()}
+ catch(e){$('st').textContent='⚠️ Sayğac xidmətinə qoşulmaq olmadı'}}
+load();
+</script></body></html>
