@@ -41,6 +41,7 @@ button.main{background:linear-gradient(135deg,#ff4d5e,#b80f2e)}
 .shake{animation:sh .35s 2;outline:3px solid #ff6b7a}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .conf{position:fixed;top:-15px;width:8px;height:13px;pointer-events:none;z-index:5;animation:fall 3s linear forwards}
 @media(prefers-reduced-motion:reduce){.conf,.tw{animation:none}.conf{display:none}}
+summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -57,6 +58,8 @@ const Q=[
 ["{ad} üçün ən vacib olan nədir?",["Ailə","Dostluq","Uğur","Azadlıq"]],
 ["{ad} hədiyyə olaraq nə istəyər?",["Ətir","Telefon","Kitab","Sürpriz səyahət"]],
 ["{ad} gecə quşudur, yoxsa səhər?",["Gecə quşu","Səhər adamı","Hər ikisi","Həmişə yuxuludur"]]];
+// Firebase Realtime Database ünvanı bura yazılır. Boşdursa, nəticə link ilə göndərilir.
+const DB='';
 const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 function need(el,text){let m=$('err');if(!m){m=document.createElement('p');m.id='err';m.className='no';}m.textContent='⚠️ '+text;el.after(m);el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');el.focus()}
@@ -90,7 +93,7 @@ function home(){
  <button class="main" id="go">Test yarat</button></div>`);
  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x==b))});
  $('go').onclick=()=>{const nm=$('nm'),ad=nm.value.trim();if(!ad)return need(nm,'Əvvəlcə adını yaz');
-  ask(ad,true,null,a=>{const t={id:Date.now().toString(36),ad,n,a};store.set('mine',t);share(t)})};
+  ask(ad,true,null,a=>{const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');const t={id,ad,n,a};store.set('mine',t);share(t)})};
  const m=store.get('mine');
  if(m){const b=document.createElement('button');b.textContent='🌲 Mənim meşəm (nəticələr)';b.onclick=()=>board(m);app.append(b)}
 }
@@ -141,19 +144,40 @@ function friend(t){
    <div class="card">${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${a[i]===t.c[i]?`<span class="ok">✔ ${esc(t.o[i][a[i]])}</span>`:`<span class="no">✘ ${esc(t.o[i][a[i]])}</span> → <span class="ok">${esc(t.o[i][t.c[i]])}</span>`}</div>`).join('')}</div>
    <p>İndi nəticəni ${esc(t.ad)} görsün deyə bu linki ona göndər 👇</p>`);
    if(s>=7)confetti();
-   copyBox(base+'#r='+enc({id:t.id,me,s}),'nəticəni göndər');warn();
+   const manual=()=>{copyBox(base+'#r='+enc({id:t.id,me,s}),'nəticəni göndər');warn()};
+   const info=app.lastElementChild;
+   if(!DB)return manual();
+   info.textContent='Nəticə göndərilir...';
+   fetch(`${DB}/tests/${t.id}.json`,{method:'POST',body:JSON.stringify({me,s,a:a.map((x,i)=>t.o[i][x]),ts:Date.now()})})
+    .then(r=>{if(!r.ok)throw 0;info.textContent='✅ '+t.ad+' cavablarını görəcək!'})
+    .catch(()=>{info.textContent='Avtomatik göndərilmədi. Bu linki '+t.ad+' üçün göndər 👇';manual()});
   })};
 }
 
+let timer;
 function board(t,msg=''){
- const r=(store.get('res_'+t.id)||[]).sort((a,b)=>b.s-a.s);
- show(`<h1>🌲 ${esc(t.ad)}: dostluq meşəsi</h1>${msg?`<p>${esc(msg)}</p>`:''}
- <div class="forest">${Array.from({length:t.n},(_,i)=>r[i]?tree(r[i].s,(i==0?'🥇 ':'')+r[i].me+' '+r[i].s+'/10'):tree(0,'Gözlənilir')).join('')}</div>
- <p>Dostun göndərdiyi nəticə linkini aç, ya da bura yapışdır:</p>
- <input id="ln" placeholder="Nəticə linki"><button class="main" id="add">Meşəyə əlavə et</button><button id="again">Testin linki</button><button id="new">Yeni test</button>`);
- $('add').onclick=()=>{const ln=$('ln'),m=ln.value.match(/#r=([\w-]+)/);if(!m)return need(ln,'Nəticə linkini bura yapışdır');result(m[1])};
+ clearInterval(timer);
+ show(`<h1>🌲 ${esc(t.ad)}: dostluq meşəsi</h1>${msg?`<p>${esc(msg)}</p>`:''}<p id="st"></p><div class="forest" id="fr"></div><div id="det"></div>
+ ${DB?'':'<p>Dostun göndərdiyi nəticə linkini aç, ya da bura yapışdır:</p><input id="ln" placeholder="Nəticə linki"><button class="main" id="add">Meşəyə əlavə et</button>'}<button id="again">Testin linki</button><button id="new">Yeni test</button>`);
+ let last='';
+ const draw=list=>{
+  const r=list.sort((a,b)=>b.s-a.s).slice(0,t.n),key=JSON.stringify(r);if(key===last)return;last=key;
+  $('fr').innerHTML=Array.from({length:t.n},(_,i)=>r[i]?tree(r[i].s,(i==0?'🥇 ':'')+r[i].me+' '+r[i].s+'/10'):tree(0,'Gözlənilir')).join('');
+  const open=[...$('det').querySelectorAll('details[open]')].map(d=>d.dataset.n);
+  $('det').innerHTML=r.filter(x=>x.a).map(x=>`<details class="card" data-n="${esc(x.me)}" ${open.includes(x.me)?'open':''}><summary>👀 ${esc(x.me)}: cavabları (${x.s}/10)</summary>${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${x.a[i]===t.a[i]?`<span class="ok">✔ ${esc(x.a[i])}</span>`:`<span class="no">✘ ${esc(x.a[i])}</span> → <span class="ok">${esc(t.a[i])}</span>`}</div>`).join('')}</details>`).join('');
+ };
+ const local=store.get('res_'+t.id)||[];
+ draw([...local]);
+ const load=()=>fetch(`${DB}/tests/${t.id}.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+   if(!$('fr'))return;const seen=new Set();
+   draw(Object.values(d||{}).sort((a,b)=>a.ts-b.ts).filter(x=>{const k=String(x.me).toLowerCase();if(seen.has(k))return false;seen.add(k);return true})
+    .map(x=>({me:String(x.me).slice(0,20),s:Math.max(0,Math.min(10,x.s|0)),a:Array.isArray(x.a)?x.a:null})));
+   $('st').textContent='🔄 Nəticələr avtomatik yenilənir';
+  }).catch(()=>{if($('st'))$('st').textContent='⚠️ Bazaya qoşulmaq olmadı'});
+ if(DB){load();timer=setInterval(()=>$('fr')?load():clearInterval(timer),7000)}
+ else $('add').onclick=()=>{const ln=$('ln'),m=ln.value.match(/#r=([\w-]+)/);if(!m)return need(ln,'Nəticə linkini bura yapışdır');result(m[1])};
  $('again').onclick=()=>share(t);
- document.getElementById('new').onclick=home;
+ $('new').onclick=home;
 }
 
 function result(code){
