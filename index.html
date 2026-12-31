@@ -89,11 +89,14 @@ function home(){
  show(`${forest(5)}<h1>🎄 Dostların səni nə qədər tanıyır?</h1>
  <div class="card"><p>Əvvəl özün haqqında 10 suala cavab ver, sonra testi dostlarına göndər.</p>
  <input id="nm" maxlength="20" placeholder="Adın (məs: Kamran)">
+ <input id="ph" type="tel" inputmode="tel" maxlength="20" placeholder="WhatsApp nömrən (məs: 050 123 45 67)">
  <p>Neçə dost qoşulacaq?</p><div class="nums">${[3,4,5,6,7].map(i=>`<button data-n="${i}" class="${i==5?'on':''}">${i}</button>`).join('')}</div>
  <button class="main" id="go">Test yarat</button></div>`);
  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x==b))});
  $('go').onclick=()=>{const nm=$('nm'),ad=nm.value.trim();if(!ad)return need(nm,'Əvvəlcə adını yaz');
-  ask(ad,true,null,a=>{const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');const t={id,ad,n,a};store.set('mine',t);share(t)})};
+  let ph=$('ph').value.replace(/\D/g,'').replace(/^00/,'');if(/^0\d{9}$/.test(ph))ph='994'+ph.slice(1);
+  if(!/^\d{10,15}$/.test(ph))return need($('ph'),'WhatsApp nömrəni düzgün yaz');
+  ask(ad,true,null,a=>{const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');const t={id,ad,n,a,ph};store.set('mine',t);share(t)})};
  const m=store.get('mine');
  if(m){const b=document.createElement('button');b.textContent='🌲 Mənim meşəm (nəticələr)';b.onclick=()=>board(m);app.append(b)}
 }
@@ -129,7 +132,7 @@ function share(t){
  const o=Q.map((q,i)=>{const l=[...q[1]];if(!l.includes(t.a[i]))l[Math.floor(Math.random()*4)]=t.a[i];return l});
  const c=o.map((l,i)=>l.indexOf(t.a[i]));
  show(`${forest(t.n)}<h1>Test hazırdır! 🎉</h1><p>Bu linki ${t.n} dostuna göndər.</p>`);
- copyBox(base+'#t='+enc({id:t.id,ad:t.ad,n:t.n,o,c}),'dostlara göndər');warn();
+ copyBox(base+'#t='+enc({id:t.id,ad:t.ad,n:t.n,ph:t.ph,o,c}),'dostlara göndər');warn();
  const b=document.createElement('button');b.textContent='🌲 Mənim meşəm';b.onclick=()=>board(t);app.append(b);
 }
 
@@ -146,6 +149,16 @@ function friend(t){
    if(s>=7)confetti();
    const manual=()=>{copyBox(base+'#r='+enc({id:t.id,me,s}),'nəticəni göndər');warn()};
    const info=app.lastElementChild;
+   const ph=String(t.ph||'').replace(/\D/g,'');
+   if(ph){
+    const text=`🎄 ${me} testini bitirdi: ${s}/${Q.length}\n\n`+Q.map((q,i)=>`${i+1}. ${q[0].replace('{ad}',t.ad)}\n${a[i]===t.c[i]?'✅':'❌'} ${t.o[i][a[i]]}`).join('\n')+`\n\nMeşəyə əlavə et: ${base}#r=${enc({id:t.id,me,s})}`;
+    const url=`https://wa.me/${ph}?text=${encodeURIComponent(text)}`;
+    info.textContent=`WhatsApp açılır... Orada "Göndər" düyməsini bas ki, ${t.ad} nəticəni alsın.`;
+    info.insertAdjacentHTML('afterend',`<a class="btn wa" href="${esc(url)}">💬 Nəticəni ${esc(t.ad)} üçün göndər</a>`);
+    if(DB)fetch(`${DB}/tests/${t.id}.json`,{method:'POST',keepalive:true,body:JSON.stringify({me,s,a:a.map((x,i)=>t.o[i][x]),ts:Date.now()})}).catch(()=>{});
+    setTimeout(()=>{if(info.isConnected)location.href=url},2500);
+    return;
+   }
    if(!DB)return manual();
    info.textContent='Nəticə göndərilir...';
    fetch(`${DB}/tests/${t.id}.json`,{method:'POST',body:JSON.stringify({me,s,a:a.map((x,i)=>t.o[i][x]),ts:Date.now()})})
