@@ -92,13 +92,16 @@ function home(){
  <div class="card"><p>Əvvəl özün haqqında 10 suala cavab ver, sonra testi dostlarına göndər.</p>
  <input id="nm" maxlength="20" placeholder="Adın (məs: Kamran)">
  <input id="ph" type="tel" inputmode="tel" maxlength="20" placeholder="WhatsApp nömrən (məs: 050 123 45 67)">
+ <input id="key" inputmode="numeric" maxlength="12" placeholder="CallMeBot açarı (istəyə görə)">
+ <p><a style="color:#ffe9a3" target="_blank" rel="noopener" href="https://www.callmebot.com/blog/free-api-whatsapp-messages/">Açarı necə almaq olar?</a> Açar yazsan, nəticə sənə özü gələcək.</p>
  <p>Neçə dost qoşulacaq?</p><div class="nums">${[3,4,5,6,7].map(i=>`<button data-n="${i}" class="${i==5?'on':''}">${i}</button>`).join('')}</div>
  <button class="main" id="go">Test yarat</button></div>`);
  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x==b))});
  $('go').onclick=()=>{const nm=$('nm'),ad=nm.value.trim();if(!ad)return need(nm,'Əvvəlcə adını yaz');
   let ph=$('ph').value.replace(/\D/g,'').replace(/^00/,'');if(/^0\d{9}$/.test(ph))ph='994'+ph.slice(1);
   if(!/^\d{10,15}$/.test(ph))return need($('ph'),'WhatsApp nömrəni düzgün yaz');
-  ask(ad,true,null,a=>{const id=Math.random().toString(36).slice(2,7);const t={id,ad,n,a,ph};share(t)})};
+  const key=$('key').value.replace(/\D/g,'');
+  ask(ad,true,null,a=>{const id=Math.random().toString(36).slice(2,7);const t={id,ad,n,a,ph,key};share(t)})};
 }
 
 function ask(ad,own,opts,done){
@@ -131,13 +134,13 @@ const warn=()=>{if(!/^https?:/.test(location.protocol))app.insertAdjacentHTML('b
 const safe=v=>v.replace(/[%.#\s]/g,ch=>encodeURIComponent(ch).replace('.','%2E'));
 function pack(t,o,c){const own=[];
  const code=c.map((j,i)=>{const v=(j+i+1)%4;if(Q[i][1].includes(o[i][j]))return v;own.push(safe(o[i][j]));return 'abcd'[v]}).join('');
- return [t.id,t.n,safe(t.ad),Number(t.ph).toString(36),code,...own].join('.');
+ return [t.id,t.n,safe(t.ad),Number(t.ph).toString(36)+(t.key?'~'+t.key:''),code,...own].join('.');
 }
 function unpack(h){const [id,n,ad,ph,code,...own]=h.split('.');
  if(!code||code.length!==Q.length)throw 0;const o=[],c=[];
  [...code].forEach((ch,i)=>{const mine='abcd'.includes(ch),j=((mine?'abcd'.indexOf(ch):+ch)-(i+1)%4+4)%4,l=[...Q[i][1]];
   if(mine)l[j]=decodeURIComponent(own.shift());o.push(l);c.push(j)});
- return {id,n:Math.max(3,Math.min(7,+n||5)),ad:decodeURIComponent(ad),ph:String(parseInt(ph,36)),o,c};
+ return {id,n:Math.max(3,Math.min(7,+n||5)),ad:decodeURIComponent(ad),ph:String(parseInt(ph,36)),key:(ph.split('~')[1]||'').replace(/\D/g,''),o,c};
 }
 function share(t){
  // hər sual üçün variantlar; öz variantın varsa siyahıya əlavə olunur
@@ -148,7 +151,7 @@ function share(t){
 }
 
 function level(n){
- return n>=9?['Ürək dostu 💖','Dostun səni səndən yaxşı tanıyır! 😄']:n>=7?['Yaxın dost 🌟','Dostun səni çox yaxşı tanıyır 👏']:n>=4?['Yaxşı tanış 🙂','Bir az da çay içib söhbət etməlisiniz ☕']:['Tanışsınız? 😅','Dostun səni tanımır, təcili görüş lazımdır 🚨'];
+ return n>=9?['Səni əzbər bilir 💖','Bu dost yox, şəxsi arxivindir! 🕵️']:n>=6?['Yaxşı tanıyır 🌟','Sirlərini ona etibar etmək olar... deyəsən 😎']:n>=3?['Səni az tanıyır 🙂','Bir çay dəmlə, tanışlıq yarımçıq qalıb ☕']:['Heç tanımırmış 😅','Siz dəqiq dostsunuz? Bəlkə qonşudur? 🤔'];
 }
 function makeImage(t,me,a,s){return new Promise(res=>{
  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
@@ -181,7 +184,10 @@ async function showResult(t,me,a,first){
  const ph=String(t.ph||'').replace(/\D/g,'');
  const msg=`🎄 ${me} testini bitirdi!\n📊 Nəticə: ${s}/10 (${s*10}%)\n🏅 ${title}\n${line}\n\n`+Q.map((q,i)=>`${i+1}. ${q[0].replace('{ad}',t.ad)}\n${a[i]===t.c[i]?'✅':'❌'} ${t.o[i][a[i]]}`).join('\n');
  const url=`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`;
- show(`<h1>${esc(me)}: ${s} / 10 · ${s*10}%</h1><p>${title}<br>${line}</p><img id="pic" alt="Nəticə şəkli" style="width:100%;border-radius:18px;margin:8px 0">
+ const auto=!!(ph&&t.key);
+ if(auto&&first){const short=`🎄 ${me} testini bitirdi: ${s}/10\n${title}\n${line}`;
+  fetch(`https://api.callmebot.com/whatsapp.php?phone=${ph}&text=${encodeURIComponent(short)}&apikey=${t.key}`,{mode:'no-cors',keepalive:true}).catch(()=>{});}
+ show(`<h1>${esc(me)}: ${s} / 10 · ${s*10}%</h1><p>${title}<br>${line}</p>${auto?`<p class="ok">📨 Nəticə ${esc(t.ad)} üçün avtomatik göndərildi</p>`:''}<img id="pic" alt="Nəticə şəkli" style="width:100%;border-radius:18px;margin:8px 0">
  <button class="main" id="sh">🖼️ Şəkli WhatsApp-da göndər</button><a class="btn wa" href="${esc(url)}">💬 Mesajı ${esc(t.ad)} nömrəsinə göndər</a>
  <div class="card">${Q.map((q,i)=>`<div class="row">${esc(q[0].replace('{ad}',t.ad))}<br>${a[i]===t.c[i]?`<span class="ok">✔ ${esc(t.o[i][a[i]])}</span>`:`<span class="no">✘ ${esc(t.o[i][a[i]])}</span> → <span class="ok">${esc(t.o[i][t.c[i]])}</span>`}</div>`).join('')}</div>`);
  if(s>=7&&first)confetti();
@@ -193,7 +199,7 @@ async function showResult(t,me,a,first){
   const d=document.createElement('a');d.href=href;d.download='netice.png';d.click();btn.textContent='✅ Şəkil yükləndi, WhatsApp-da əlavə et';
  };
  // mesaj pəncərəsi bir dəfə özü açılır
- if(first&&ph)setTimeout(()=>{if(btn.isConnected)location.href=url},3000);
+ if(first&&ph&&!auto)setTimeout(()=>{if(btn.isConnected)location.href=url},3000);
 }
 
 function friend(t){
