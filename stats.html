@@ -4,8 +4,9 @@
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#0b1a3a;color:#fff;padding:16px}main{max-width:460px;margin:auto}h1{font-size:22px;text-align:center;margin:8px 0 14px}
 .c{display:flex;justify-content:space-between;align-items:center;background:#ffffff14;border-radius:14px;padding:16px;margin:8px 0}.c b{font-size:30px;color:#ffd23f}p{text-align:center;font-size:14px;opacity:.8;margin:10px 0}
 button{width:100%;padding:13px;border:0;border-radius:12px;background:#d9263f;color:#fff;font-size:16px;font-weight:700}</style></head>
-<body><main><h1>📊 Yolka testi statistikası</h1><div id="list"></div><p id="st"></p><button onclick="load()">Yenilə</button>
-<p>Hər hadisə bir cihazdan bir dəfə sayılır (test üzrə).</p></main>
+<body><main><h1>📊 Yolka testi statistikası</h1><div id="gate"><input id="pin" type="password" inputmode="numeric" placeholder="Şifrə" style="width:100%;padding:13px;border:0;border-radius:12px;font-size:16px;margin-bottom:8px"><button onclick="login()">Daxil ol</button><p id="err"></p></div>
+<div id="panel" hidden><div id="list"></div><p id="st"></p><button onclick="load()">Yenilə</button>
+<p>Hər hadisə bir cihazdan bir dəfə sayılır (test üzrə).</p></div></main>
 <script>
 const R=[['home','👀 Əsas səhifəni görən'],['created','🎄 Test yaradan'],['opened','🔗 Dost linkini açan'],['done','✅ Testi bitirən'],['shared','📤 Paylaş düyməsinə basan']];
 const $=id=>document.getElementById(id);
@@ -15,5 +16,8 @@ async function load(){$('st').textContent='Yüklənir...';
   $('list').innerHTML=R.map((x,i)=>`<div class="c"><span>${x[1]}</span><b>${v[i]}</b></div>`).join('');
   $('st').textContent='Yeniləndi: '+new Date().toLocaleTimeString()}
  catch(e){$('st').textContent='⚠️ Sayğac xidmətinə qoşulmaq olmadı'}}
-load();
+function open_(){$('gate').hidden=true;$('panel').hidden=false;load()}
+function login(){if($('pin').value==='1245'){try{sessionStorage.setItem('adm','1')}catch(e){}open_()}else{$('err').textContent='⚠️ Şifrə səhvdir';$('pin').value=''}}
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+try{if(sessionStorage.getItem('adm'))open_()}catch(e){}
 </script></body></html>
