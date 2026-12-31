@@ -52,7 +52,7 @@ summary{cursor:pointer;font-weight:600}
 <script>
 const Q=[
 ["{ad} ən çox hansı yeməyi sevir?",["Dolma","Pizza","Kabab","Sushi"]],
-["{ad} hansı içkini seçər?",["Çay","Qəhvə","Kola","Təbii şirə"]],
+["{ad} hansı içkini seçər?",["Çay","Qəhvə","Pivə","Şərab"]],
 ["{ad} ən çox hansı rəngi sevir?",["Qara","Ağ","Mavi","Qırmızı"]],
 ["{ad} boş vaxtında nə edir?",["Telefona baxır","Yatır","Gəzməyə çıxır","Oyun oynayır"]],
 ["{ad} hansı fəsli sevir?",["Yaz","Yay","Payız","Qış"]],
@@ -110,10 +110,9 @@ function ask(ad,own,opts,done){
   const q=Q[i][0].replace('{ad}',ad), o=opts?opts[i]:Q[i][1];
   show(`<div class="forest">${tree(i,'','big')}</div><div class="card"><div class="bar"><i style="width:${(i+1)*10}%"></i></div><p>Sual ${i+1} / ${Q.length}</p><h1>${esc(q)}</h1>
   ${o.map((x,j)=>`<button class="opt" data-j="${j}"><b>${"ABCD"[j]}</b>${esc(x)}</button>`).join('')}
-  ${own?'<input id="ow" maxlength="30" placeholder="Öz variantın"><button class="main" id="ok">Bu variantı seç</button>':''}</div>`);
+  </div>`);
   const pick=(j,list)=>{ans.push(j);used.push(list);i++;next()};
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>pick(own?o[+b.dataset.j]:+b.dataset.j,o));
-  if(own)$('ok').onclick=()=>{const ow=$('ow'),v=ow.value.trim();if(!v)return need(ow,'Öz variantını yaz');pick(v,o)};
  })();
 }
 
